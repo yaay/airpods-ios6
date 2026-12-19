@@ -1,6 +1,6 @@
 Package: io.github.yaay.airpods-ios6
 Name: AirPods for iOS 6
-Version: 0.1.0~beta1
+Version: 0.1.0~beta2
 Architecture: iphoneos-arm
 Section: Tweaks
 Priority: optional

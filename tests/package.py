@@ -45,7 +45,7 @@ def unpack(name):
 data=unpack("data.tar.gz")
 meta=unpack("control.tar.gz")
 assert set(meta)=={"control","preinst","postinst","postrm","md5sums"}
-assert index.startswith(meta["control"]) and len(data)==10
+assert index.startswith(meta["control"]) and len(data)==12
 for path,blob in data.items():
     assert path.startswith(("Library/MobileSubstrate/DynamicLibraries/","Library/PreferenceBundles/RetroPodsSettings.bundle/","Library/PreferenceLoader/Preferences/"))
     assert not any(bad in blob for bad in (b"/Users/",b"PRIVATE KEY",b"usb_known_hosts",b"rpAmber",b"rpGreen",b".rpmov"))

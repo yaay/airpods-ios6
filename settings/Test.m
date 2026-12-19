@@ -73,7 +73,10 @@ int main(int argc,char **argv) {
         unlink(RP_EXACT); unlink(RP_SESSION);
         prefs=[NSMutableDictionary dictionary];
         RPCardPage *card=[RPCardPage new];
-        assert([[card specifiers] count]==3 && [card specifiers]==[card specifiers]);
+        assert([[card specifiers] count]==5 && [card specifiers]==[card specifiers]);
+        assert(![[card statusIcon:nil] boolValue]);          // the status bar glyph is off until asked for
+        [card setStatusIcon:@YES specifier:nil]; assert([[card statusIcon:nil] boolValue] && rp_options().bar);
+        [card setStatusIcon:@NO specifier:nil]; assert(!rp_options().bar);
         assert([[card showCard:nil] boolValue] && [[card duration:nil] intValue]==13);
         [card setShowCard:@NO specifier:nil]; assert(!rp_options().show);
         [card setShowCard:@YES specifier:nil]; assert(rp_options().show);

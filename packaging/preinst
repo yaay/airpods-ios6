@@ -18,7 +18,7 @@ state=/var/lib/retropods
 absent(){ [ ! -e "$1" ] && [ ! -L "$1" ] || fail "Existing $1. No files replaced."; }
 for p in /var/RetroPods "$lib"/btlog.* "$lib"/RPChannel.*; do absent "$p"; done
 [ -d /var/mobile/Library/Logs ] && [ ! -L /var/mobile/Library/Logs ] || fail "Missing Bluetooth log directory."
-for p in "$lib"/RetroPods.dylib "$lib"/RetroPods.plist "$lib"/RetroPodsBT.dylib "$lib"/RetroPodsBT.plist /Library/PreferenceBundles/RetroPodsSettings.bundle /Library/PreferenceLoader/Preferences/RetroPodsSettings.plist; do
+for p in "$lib"/RetroPods.dylib "$lib"/RetroPods.plist "$lib"/RetroPodsBT.dylib "$lib"/RetroPodsBT.plist "$lib"/RetroPodsBar.dylib "$lib"/RetroPodsBar.plist /Library/PreferenceBundles/RetroPodsSettings.bundle /Library/PreferenceLoader/Preferences/RetroPodsSettings.plist; do
     [ ! -L "$p" ] || fail "Unexpected link at $p."
     if [ "$1" = install ]; then absent "$p"; fi
 done

@@ -3,6 +3,7 @@
 // 2. Scans Bluetooth LE for the AirPods' proximity broadcasts to read left, right and case battery.
 // 3. Draws the popup with tweak/art.c (CoreGraphics) and animates it with Core Animation.
 // Built without SDK Objective-C headers, using only the declarations used are below.
+#include <notify.h>
 #include "art.h"
 #include "../settings/CardOptions.h"
 #include <objc/runtime.h>
@@ -262,6 +263,7 @@ static char title[64] = "AirPods";
 // Which drawing and gauge layout to use (RP_ART_*). A nearby broadcast gives the model. Until one
 // arrives the Bluetooth name decides. The model is remembered while the same name reconnects.
 static int kind = RP_ART_PRO;
+static void barState(const char *name);
 static unsigned knownModel;
 static char knownName[64];
 
@@ -293,7 +295,7 @@ static void modelSeen(unsigned model) {
     int next=rp_caps(knownModel,title).art;
     if(next==kind) return;
     kind=next;
-    if(visible) { drawProducts(); drawRow(); }
+    if(visible) { drawProducts(); drawRow(); barState(title); }
 }
 static void batteryChanged(void) {
     if(!timedFirst && (battery.left>=0 || battery.right>=0 || battery.kase>=0)) {
@@ -566,6 +568,19 @@ static NSInteger airPods(const char **name,RPPeer *target) {
     return found;
 }
 
+// Tell every app which AirPods glyph to draw in the status bar (tweak/bar.m). No name turns it off.
+// The option is read only when the connection changes, so a new setting applies on the next connect.
+static void barState(const char *name) {
+    static int token=-1,registered;
+    if(!registered) { registered=1; if(notify_register_check("com.retropods.bar",&token)) token=-1; }
+    if(token<0) return;
+    uint64_t want=name && rp_options().bar ? (uint64_t)rp_caps(knownModel,name).art+1 : 0, have=0;
+    notify_get_state(token,&have);
+    if(have==want) return;
+    notify_set_state(token,want);
+    notify_post("com.retropods.bar");
+}
+
 static void check(void) {
     const char *name = "AirPods";
     RPPeer next={0};
@@ -581,6 +596,7 @@ static void check(void) {
     if (count != lastCount) trail("count", count);
     if (lastCount == 0 && count == 1 && unlocked()) show(name);
     if (count != 1) dismiss();
+    if (count != lastCount) barState(count == 1 ? name : NULL);
     lastCount = count;
 }
 

@@ -74,6 +74,12 @@ static id row(NSString *name,id owner,SEL set,SEL get,Class detail,int type) {
 @implementation RPCardPage
 - (id)showCard:(id)s { (void)s; return @(rp_options().show!=0); }
 - (id)duration:(id)s { (void)s; return @(rp_options().seconds); }
+- (id)statusIcon:(id)s { (void)s; return @(rp_options().bar!=0); }
+- (void)setStatusIcon:(NSNumber *)value specifier:(id)s {
+    (void)s;
+    CFPreferencesSetAppValue(RP_BAR,[value boolValue]?kCFBooleanTrue:kCFBooleanFalse,RP_PREFS);
+    CFPreferencesAppSynchronize(RP_PREFS);
+}
 - (void)setShowCard:(NSNumber *)value specifier:(id)s {
     (void)s;
     CFPreferencesSetAppValue(RP_SHOW,[value boolValue]?kCFBooleanTrue:kCFBooleanFalse,RP_PREFS);
@@ -91,7 +97,10 @@ static id row(NSString *name,id owner,SEL set,SEL get,Class detail,int type) {
     [group setProperty:@"Show the battery card when your AirPods connect to this iPad. Tap anywhere to dismiss it early." forKey:@"footerText"];
     PSSpecifier *duration=row(@"Display Time",self,@selector(setDuration:specifier:),@selector(duration:),NSClassFromString(@"PSListItemsController"),RPList);
     [duration setValues:@[@6,@10,@13] titles:@[@"6 seconds",@"10 seconds",@"13 seconds"]];
-    return @[group,row(@"Show on Connect",self,@selector(setShowCard:specifier:),@selector(showCard:),Nil,RPSwitch),duration];
+    PSSpecifier *bar=[PSSpecifier groupSpecifierWithName:@"Status Bar"];
+    [bar setProperty:@"Shows an AirPods shape in place of the headset battery icon while your AirPods are connected. This part loads into every app. Changes apply the next time your AirPods connect." forKey:@"footerText"];
+    return @[group,row(@"Show on Connect",self,@selector(setShowCard:specifier:),@selector(showCard:),Nil,RPSwitch),duration,
+        bar,row(@"AirPods Icon",self,@selector(setStatusIcon:specifier:),@selector(statusIcon:),Nil,RPSwitch)];
 }
 @end
 

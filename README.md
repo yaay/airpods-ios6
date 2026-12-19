@@ -27,6 +27,7 @@ The same things you'd reach for on a new iPhone:
 - **Battery for each bud and the case.** Exact percentages while the AirPods are connected, like on modern iOS. Before that, or if the connection is slow, you get estimates in 10% steps, marked with ≈.
 - **Noise control in Settings.** An AirPods page where you switch between Transparency, Adaptive and Noise Cancellation, right on the device.
 - **Press and Hold.** Pick which two or three modes a long press on the stem cycles through, the way the modern AirPods settings let you.
+- **An AirPods icon in the status bar.** Optional, and off until you switch it on under Settings → AirPods → Connection Card. It replaces the generic headset battery icon while your AirPods are connected. New in beta 2 and the least tested part.
 - **The right picture for your model.** AirPods Pro, regular AirPods and AirPods Max each get their own drawing. The Max shows a single battery, since that's all it has.
 
 It doesn't cover everything modern iOS does. There's no one-tap pairing, ear tip fit test, firmware updates, spatial audio or anything involving iCloud. Pair your AirPods in Settings → Bluetooth the normal way first.
@@ -62,10 +63,10 @@ Add the source in Cydia:
 3. Close Settings and stop any music, then find **AirPods for iOS 6** in that source and install it. Bluetooth restarts during the install.
 4. Respring and reconnect your AirPods. You'll find **AirPods** in the tweaks section of Settings.
 
-Yes, that's `http`, not `https`. iOS 6 doesn't trust the certificates that today's hosts use, so a secure address simply won't load in Cydia. The downside is that nothing protects the download on the way to you. If you'd like to be sure, compare the package with this SHA-256 before installing:
+Yes, that's `http`, not `https`. iOS 6 doesn't trust the certificates that today's hosts use, so a secure address simply won't load in Cydia. The downside is that nothing protects the download on the way to you. If you'd like to be sure, compare the package (0.1.0~beta2) with this SHA-256 before installing:
 
 ```
-a5470fbe7e5f5db2b4074588411cf5394d1240c75d6d708ff67b50f73649239a
+38cd0b72a53d23cbfaff2ba1ca6eda07606efc316add440ed059b7547e834d10
 ```
 
 You'll need MobileSubstrate, PreferenceLoader 2.2.6 or newer, coreutils and OpenSSL. Cydia installs them for you.
@@ -117,5 +118,7 @@ I built this with a lot of help from an AI coding assistant, and tested it by ha
 ## License
 
 [MIT](LICENSE), covering the code and the drawings. No Apple artwork or code is included.
+
+The status bar icon uses two shapes from [Tabler Icons](https://github.com/tabler/tabler-icons), also MIT. See [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md).
 
 AirPods, AirPods Pro, AirPods Max, iPad, iPhone and iPod touch are trademarks of Apple Inc.

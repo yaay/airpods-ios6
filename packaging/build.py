@@ -20,6 +20,8 @@ FILES = {
     LIB+"/RetroPods.plist": "tweak/build/RetroPods.plist",
     LIB+"/RetroPodsBT.dylib": "tweak-bt/build/btlog.dylib",
     LIB+"/RetroPodsBT.plist": "tweak-bt/build/btlog.plist",
+    LIB+"/RetroPodsBar.dylib": "tweak/build/RetroPodsBar.dylib",
+    LIB+"/RetroPodsBar.plist": "tweak/build/RetroPodsBar.plist",
     PREF: "settings/build/RetroPodsSettings.plist",
 }
 for item in ("Info.plist", "icon.png", "icon@2x.png", "RetroPodsSettings", "_CodeSignature/CodeResources"):
