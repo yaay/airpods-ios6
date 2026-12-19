@@ -1,6 +1,6 @@
 # AirPods for iOS 6
 
-The AirPods connection card, real battery levels and noise control, for jailbroken iPhones and iPads still running iOS 6.
+The AirPods experience from modern iOS, brought back to jailbroken iPhones and iPads still running iOS 6.
 
 > **Unofficial.** This is a community tweak. It isn't made by Apple and has nothing to do with them.
 
@@ -13,19 +13,23 @@ The AirPods connection card, real battery levels and noise control, for jailbrok
 
 ## What is this?
 
-I keep an iPad 4 on iOS 6.1.3. It pairs with AirPods Pro like any other Bluetooth headset, and that's where it ends: no card when they connect, no battery levels, no way to switch noise cancellation without reaching for another device.
+On a current iPhone, AirPods feel like part of the system. Open the case and a card slides up with the buds and their battery. Noise control is one tap away in Settings. A long press on the stem switches modes.
 
-This tweak adds those back, drawn to look like they shipped with iOS 6.
+On iOS 6 none of that exists. AirPods pair like any other Bluetooth headset, and that's where it ends.
+
+I keep an iPad 4 on iOS 6.1.3 and wanted that modern experience on it, so this tweak brings it over, redrawn to look like it shipped with iOS 6.
 
 ## What you get
 
-- **A card when your AirPods connect.** It slides up, shows the buds and case, and goes away by itself after 6, 10 or 13 seconds. Tap anywhere to close it sooner, or turn it off completely.
-- **Battery for each bud and the case.** While the AirPods are connected you get exact percentages. Before that, or if the connection is slow, you get estimates in 10% steps, marked with ≈.
-- **An AirPods page in Settings.** Switch between Transparency, Adaptive and Noise Cancellation from the iPad or iPhone itself.
-- **Press and Hold.** Pick which two or three modes a long press on the stem cycles through.
+The same things you'd reach for on a new iPhone:
+
+- **The connection card.** It slides up when your AirPods connect, shows the buds and case, and goes away by itself after 6, 10 or 13 seconds. Tap anywhere to close it sooner, or turn it off completely.
+- **Battery for each bud and the case.** Exact percentages while the AirPods are connected, like on modern iOS. Before that, or if the connection is slow, you get estimates in 10% steps, marked with ≈.
+- **Noise control in Settings.** An AirPods page where you switch between Transparency, Adaptive and Noise Cancellation, right on the device.
+- **Press and Hold.** Pick which two or three modes a long press on the stem cycles through, the way the modern AirPods settings let you.
 - **The right picture for your model.** AirPods Pro, regular AirPods and AirPods Max each get their own drawing. The Max shows a single battery, since that's all it has.
 
-What it doesn't do: one-tap pairing, the ear tip fit test, firmware updates, or anything involving iCloud. Pair your AirPods in Settings → Bluetooth the normal way first.
+It doesn't cover everything modern iOS does. There's no one-tap pairing, ear tip fit test, firmware updates, spatial audio or anything involving iCloud. Pair your AirPods in Settings → Bluetooth the normal way first.
 
 ## Will it work for me?
 
