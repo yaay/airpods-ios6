@@ -30,6 +30,7 @@ static int getTest(CFStringRef key,CFStringRef domain,Boolean *valid){
 - (void)viewWillAppear:(BOOL)animated {}
 - (void)viewWillDisappear:(BOOL)animated {}
 - (void)reloadSpecifier:(id)specifier animated:(BOOL)animated { assert(specifier); }
+- (void)reloadSpecifiers { [_specifiers release]; _specifiers=nil; }    // the real one also reloads the table
 - (void)setTitle:(NSString *)name {}
 - (id)specifier { return nil; }
 - (id)table { return nil; }
@@ -85,7 +86,7 @@ int main(int argc,char **argv) {
         RPAirPodsPage *page=[RPAirPodsPage new];
         assert([[page specifiers] count]==7);
         assert([[page holdValue:nil] isEqual:@"Listening Mode"]);
-        RPState state={(uint32_t)time(0),0x20,0xA8,0x10,1};
+        RPState state={(uint32_t)time(0),0x20,0xA8,0x10,1,0};
         publish(state); [page viewWillAppear:NO]; settle();
         assert([[page nameValue:nil] isEqual:@"Test AirPods Pro"]);
         assert([[page left:nil] isEqual:@"≈80%  ·  Charging"]);
@@ -192,6 +193,26 @@ int main(int argc,char **argv) {
             assert([[page status:nil] isEqual:@"Not Connected"]);
             assert([[page chargingCase:nil] isEqual:@"Unavailable"]);
         }
+        // A nearby broadcast records the model. The first AirPods Pro then offers two modes
+        // and never sends Adaptive.
+        count=1; state.model=0x0e; state.stamp=(uint32_t)time(0); publish(state);
+        [page refresh:nil]; settle();
+        assert([prefs[@"Model"] intValue]==0x0e && [[page specifiers] count]==4);     // no Press and Hold rows
+        RPHoldPage *first=[RPHoldPage new];
+        assert([[first specifiers] count]==3);
+        [first viewWillAppear:NO]; settle();
+        assert(first->mask==6);
+        [first toggle:8]; [first toggle:4]; [first toggle:2]; settle();
+        assert(!pending.ticket && first->mask==6);
+        [first viewWillDisappear:NO]; [first release];
+        // Plain AirPods: battery only. Headphones: two modes, no stem list.
+        prefs[@"Model"]=@(0x0f); { int o[3]; assert(shownModes(o)==0 && !caps().hold && caps().art==RP_ART_PLAIN); }
+        prefs[@"Model"]=@(0x0a); { int o[3]; assert(shownModes(o)==2 && !caps().hold && caps().art==RP_ART_MAX); }
+        prefs[@"Model"]=@(0x27); { int o[3]; assert(shownModes(o)==3 && caps().hold); }
+        [prefs removeObjectForKey:@"Model"];
+        state.model=0; publish(state);
+        [page refresh:nil]; settle();
+        assert([[page specifiers] count]==7);
         count=1;[page refresh:nil];[page viewWillDisappear:NO];settle();
         assert([page right:nil]==nil);
         [page release];

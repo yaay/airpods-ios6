@@ -1,0 +1,8 @@
+{
+  // Serves dist/repo as a flat Cydia source from a Cloudflare Worker.
+  // workers.dev answers plain HTTP, which iOS 6 needs: it does not trust the certificates
+  // that github.io and pages.dev use. Deploy with: npx wrangler deploy --config packaging/wrangler.jsonc
+  "name": "yaay",
+  "compatibility_date": "2026-12-16",
+  "assets": { "directory": "../dist/repo" }
+}

@@ -8,3 +8,4 @@ __pycache__/
 *.deb
 *.key
 *.pem
+.wrangler/

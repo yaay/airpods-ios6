@@ -172,12 +172,16 @@ int rp_checking(RPBattery b,int waiting){
     return waiting && b.left<0 && b.right<0 && b.kase<0;
 }
 
-void rp_row(CGContextRef c,RPBattery b,int waiting){
+void rp_row(CGContextRef c,RPBattery b,int waiting,int kind){
     unsigned known=(b.left>=0) | ((b.right>=0)<<1) | ((b.kase>=0)<<2);
     const char *caption=!known?"Battery levels":!b.exact?"Nearby charge estimates":
         (known&~b.exact)?"Includes estimates":"Connected battery levels";
     rp_text(c,caption,13,1,236,334-RP_ROW_Y,.5,.33,1);
     if(rp_checking(b,waiting)) return;
+    if(kind==RP_ART_MAX){     // headphones: one battery, kept in the first slot
+        gauge(c,236,"Battery",b.left,b.leftCharging,waiting,b.exact&1);
+        return;
+    }
     rule(c,110,10,.5,46);rule(c,221,10,.5,46);
     gauge(c,58,"Left",b.left,b.leftCharging,waiting,b.exact&1);
     gauge(c,165,"Right",b.right,b.rightCharging,waiting,b.exact&2);

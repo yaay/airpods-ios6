@@ -94,7 +94,7 @@ def build():
     index=(package+"\n").encode()
     variants={"Packages":index,"Packages.gz":gzip.compress(index,mtime=0),"Packages.bz2":bz2.compress(index)}
     release=("Origin: AirPods for iOS 6\nLabel: AirPods for iOS 6\nSuite: stable\nCodename: airpods-ios6\n"
-             "Architectures: iphoneos-arm\nComponents: main\nDescription: Unofficial AirPods Pro 2 tweak for iOS 6.1.3\n"
+             "Architectures: iphoneos-arm\nComponents: main\nDescription: Unofficial AirPods tweak for iOS 6.1.3\n"
              f"Date: {formatdate(usegmt=True)}\n")
     for name,blob in variants.items(): (out/name).write_bytes(blob)
     for key,_ in hashes(index):

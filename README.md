@@ -1,61 +1,117 @@
 # AirPods for iOS 6
 
-**Unofficial.** A community tweak, not made by or affiliated with Apple.
+The AirPods connection card, real battery levels and noise control, for jailbroken iPhones and iPads still running iOS 6.
 
-A connection card, battery display and listening controls for AirPods Pro 2 on a jailbroken iPad running iOS 6.
+> **Unofficial.** This is a community tweak. It isn't made by Apple and has nothing to do with them.
 
-**Experimental beta · iOS 6.1.3 on iPad 3, iPad 4, iPad mini, iPhone 4S, iPhone 5 and iPod touch 5.** The only tested hardware combination is a Wi-Fi iPad 4 (iPad3,4) on iOS 6.1.3 build 10B329 with AirPods Pro 2 (USB-C). Every other accepted model is untested: the cellular iPad 4 (iPad3,5, iPad3,6), iPad 3 (iPad3,1 to iPad3,3), iPad mini (iPad2,5 to iPad2,7), iPhone 4S (iPhone4,1), iPhone 5 (iPhone5,1, iPhone5,2) and iPod touch 5 (iPod5,1). The installer accepts a device only if its Bluetooth server file is one of the two files listed in `tweak-bt/builds.h`. Otherwise it refuses and changes nothing. iPhone 5 uses the same file as the tested iPad 4. For iPad 3, iPad mini, iPhone 4S and iPod touch 5 the addresses inside their file were found by comparing code with the tested file, and have never run on a device. On iPhone and iPod touch the card and the Settings artwork are the iPad drawings shrunk to fit a 320-point screen, checked only in rendered previews. iPhone 5 on iOS 6.1.4 is not accepted. Development builds ran on that hardware. The public package still needs a clean Cydia install and removal test. The installer checks the model, OS build and Bluetooth server fingerprint.
+<p>
+<img src="docs/card.png" width="430" alt="The connection card: left bud 93%, right bud 95%, case charging at 64%">
+<img src="docs/settings-iphone5-simulated.png" width="200" alt="The AirPods page in Settings on an iPhone 5 sized screen">
+</p>
 
-<img src="docs/card.png" width="470" alt="Connection card showing 93 percent left, 95 percent right and a charging case at 64 percent">
+<sub>These pictures are rendered on a Mac from the tweak's own drawing code, and the Settings one is a simulation of an iPhone 5 screen. They aren't device screenshots. If you run this and can take real ones, I'd love to swap them in.</sub>
 
-*Preview rendered from the public drawing code with sample readings.*
+## What is this?
 
-## What it does
+I keep an iPad 4 on iOS 6.1.3. It pairs with AirPods Pro like any other Bluetooth headset, and that's where it ends: no card when they connect, no battery levels, no way to switch noise cancellation without reaching for another device.
 
-- Shows a dismissible card when the AirPods connect. Choose 6, 10 or 13 seconds, or disable the card.
-- Shows individual left, right and case levels. A nearby estimate is marked ≈ or <10%. Exact values are the latest reports received from the connected AirPods. The case can stop reporting when its lid closes.
-- Adds **Settings → AirPods Pro** through PreferenceLoader. Choose Transparency, Adaptive or Noise Cancellation.
-- Lets you select two or three listening modes for press and hold. Left and Right share one list. To swap one of two modes, add the third before removing another.
+This tweak adds those back, drawn to look like they shipped with iOS 6.
 
-<img src="docs/settings.png" width="510" alt="Settings header previews showing connected, partial and disconnected battery states">
+## What you get
 
-The card uses original Core Graphics illustrations with an animated entrance. Pair through Settings → Bluetooth first. There is no iCloud pairing, ear tip test, firmware updater or per-stem assistant assignment.
+- **A card when your AirPods connect.** It slides up, shows the buds and case, and goes away by itself after 6, 10 or 13 seconds. Tap anywhere to close it sooner, or turn it off completely.
+- **Battery for each bud and the case.** While the AirPods are connected you get exact percentages. Before that, or if the connection is slow, you get estimates in 10% steps, marked with ≈.
+- **An AirPods page in Settings.** Switch between Transparency, Adaptive and Noise Cancellation from the iPad or iPhone itself.
+- **Press and Hold.** Pick which two or three modes a long press on the stem cycles through.
+- **The right picture for your model.** AirPods Pro, regular AirPods and AirPods Max each get their own drawing. The Max shows a single battery, since that's all it has.
 
-## Before installing
+What it doesn't do: one-tap pairing, the ear tip fit test, firmware updates, or anything involving iCloud. Pair your AirPods in Settings → Bluetooth the normal way first.
 
-The Bluetooth extension runs inside BTServer and uses private interfaces specific to this build. A failure could interrupt Bluetooth, and a SpringBoard failure could require Safe Mode. Keep a backup and a working USB recovery method. Do not install on a daily driver. The package refuses to replace another installation of this tweak, an existing Bluetooth capture or a different BTServer binary. Leave these safeguards intact.
+## Will it work for me?
 
-A jailbreak with MobileSubstrate, PreferenceLoader 2.2.6 or newer, coreutils and OpenSSL is required. No Mac-side setup, SSH password or pairing key is part of the package. The tweak itself needs no internet connection.
+Honestly: it works on my setup, and everything else is waiting for someone to try it.
 
-## Installation and removal
+You need **iOS 6.1.3 (build 10B329)** and a jailbreak. Other iOS 6 versions won't install.
 
-The Cydia source is staged for testing. Only use a repository URL once it is announced in a verified release. Legacy TLS compatibility on iOS 6 still needs testing.
+| Device | Status |
+| --- | --- |
+| iPad 4 Wi-Fi (iPad3,4) | ✅ Tested, this is what I use |
+| iPad 4 cellular (iPad3,5, iPad3,6) | 🧪 Untested |
+| iPhone 5 (iPhone5,1, iPhone5,2) | 🧪 Untested |
+| iPad 3, iPad mini 1 | 🧪 Untested |
+| iPhone 4S, iPod touch 5 | 🧪 Untested |
 
-1. Close Settings, stop playback and install the matching beta from Cydia. Bluetooth will restart.
-2. Respring, reopen Settings and reconnect the buds. The Settings entry appears in the PreferenceLoader section.
-3. To uninstall, use Cydia → Installed → AirPods for iOS 6 → Modify → Remove. Respring and reopen Settings. If the interface is unavailable, use Safe Mode or an existing root shell and run `dpkg -r io.github.yaay.airpods-ios6`, then reboot.
+A bit of background on why I'm fairly hopeful about the untested ones. The risky part of this tweak lives inside the system's Bluetooth service, and it only works with an exact copy of that service's program file. Across all of these devices there are only two versions of that file on 6.1.3. iPhone 5 has the same one as my iPad, byte for byte. The older A5 devices share a second one, and I found the right spots in it by comparing its code with mine. That's good evidence, but it's not the same as running it.
 
-Removing the package leaves your local preferences and any modes recorded by the earbuds in place. It never tries to restore an unknown prior cycle.
+The installer checks that file's fingerprint before touching anything. If yours doesn't match, it stops and leaves your device exactly as it was.
 
-## Important limitations
+iPhone 5 on iOS 6.1.4 isn't supported yet.
 
-- A checkmark means the iPad completed sending a request. The AirPods have not reported their saved cycle in our tests. A stem press or a change on another device can leave the display out of sync.
-- A nearby estimate cannot establish ownership. Another nearby pair can interfere. The direct control path requires a matching connected audio peer.
-- The case may initially show no value. An exact value is the last report, and its measurement time can be older than its display time.
-- Idle power, prolonged playback and coexistence with other Bluetooth tweaks need more testing.
+It's tested with AirPods Pro 2 (USB-C), the pair I own. Other AirPods Pro, regular AirPods and AirPods Max are recognised too, using model codes published by the [LibrePods](https://github.com/librepods-org/librepods) and [CAPod](https://github.com/d4rken-org/capod) projects, but nobody has tried them yet. Regular AirPods get battery only, since they have no noise control.
 
-## Building and testing
+## Installing
 
-On a Mac with Xcode, the iPhoneOS SDK, command line tools and Python 3.10+, run `sh build.sh` from the repository root. The scripts target armv7 and generate link stubs for iOS 6. The build checks the controller and protocol code, signs the binaries locally, renders previews and exercises the package scripts in an isolated fixture. It never deploys to a device.
+Add the source in Cydia:
 
-The launchable archive is in `dist/repo/debs/`. The flat APT indexes are in `dist/repo/`. See [packaging and validation](docs/TESTING.md) for the remaining device checks.
+1. Open Cydia and go to **Sources → Edit → Add**.
+2. Type `http://yaay.yco.workers.dev/` and tap **Add Source**.
+3. Close Settings and stop any music, then find **AirPods for iOS 6** in that source and install it. Bluetooth restarts during the install.
+4. Respring and reconnect your AirPods. You'll find **AirPods** in the tweaks section of Settings.
 
-## Privacy and credits
+Yes, that's `http`, not `https`. iOS 6 doesn't trust the certificates that today's hosts use, so a secure address simply won't load in Cydia. The downside is that nothing protects the download on the way to you. If you'd like to be sure, compare the package with this SHA-256 before installing:
 
-The add-on reads a local Bluetooth diagnostic stream through a private FIFO. Packet contents are processed in memory. The public build omits development logging. Battery snapshots and session state use temporary files, and preferences are stored locally. Please omit names, addresses, serials and captures from reports.
+```
+a5470fbe7e5f5db2b4074588411cf5394d1240c75d6d708ff67b50f73649239a
+```
 
-Protocol references include [LibrePods](https://github.com/librepods-org/librepods/blob/main/docs/AAP%20Definitions.md), [airpods-ctl](https://github.com/BorgoGustavo/airpods-ctl/blob/master/docs/aap-protocol-notes.md) and [Calvados](https://github.com/kronerm/calvados/blob/main/crates/protocol/src/protocol.rs). This project was developed with substantial AI assistance and hands-on iPad testing. It is independent of Apple. AirPods and iPad are Apple trademarks.
+You'll need MobileSubstrate, PreferenceLoader 2.2.6 or newer, coreutils and OpenSSL. Cydia installs them for you.
+
+This is a beta that runs inside the Bluetooth service, so keep a way to remove it if Bluetooth or the home screen misbehaves (Safe Mode, or SSH over USB). One known weakness: another tweak or unsandboxed app already on your device could read the Bluetooth traffic this tweak listens to, which can include pairing keys.
+
+### Removing it
+
+Cydia → Installed → AirPods for iOS 6 → Modify → Remove, then respring.
+
+If Cydia won't open, boot into Safe Mode or connect over SSH and run:
+
+```sh
+dpkg -r io.github.yaay.airpods-ios6
+```
+
+Then reboot. Removing the tweak keeps your preferences, and your AirPods keep whatever Press and Hold modes you last set.
+
+## Want to help?
+
+The most useful thing you can do is try it on a device or AirPods model I don't have, and tell me what happened. Even "it refused to install" helps.
+
+[docs/TESTING.md](docs/TESTING.md) lists what to check. Real screenshots are very welcome too. Please hide your name, Bluetooth addresses and serial numbers before you post anything, and don't share packet captures.
+
+## Building it yourself
+
+You need a Mac with Xcode, the iOS SDK and Python 3.10 or newer. No Theos.
+
+```sh
+sh build.sh
+```
+
+That compiles the three parts for iOS 6, runs the tests, renders the preview images and builds the package into `dist/repo/debs/`. It never touches a device.
+
+## How it works
+
+There are three small parts:
+
+- **The card** lives in SpringBoard. It notices when AirPods connect and draws the popup. Everything on it is drawn in code with Core Graphics, so there are no image files.
+- **The Bluetooth add-on** lives in the Bluetooth service. It turns on the system's own packet log to hear the battery broadcasts AirPods send out, and it opens the same control channel Apple's devices use for exact battery and mode changes.
+- **The Settings page** is a regular PreferenceLoader bundle.
+
+The protocol knowledge comes from people who worked it out before me: [LibrePods](https://github.com/librepods-org/librepods/blob/main/docs/AAP%20Definitions.md), [airpods-ctl](https://github.com/BorgoGustavo/airpods-ctl/blob/master/docs/aap-protocol-notes.md), [Calvados](https://github.com/kronerm/calvados/blob/main/crates/protocol/src/protocol.rs) and [CAPod](https://github.com/d4rken-org/capod). Thank you. I used their documentation and model lists, not their code.
+
+## A note on AI
+
+I built this with a lot of help from an AI coding assistant, and tested it by hand on my iPad. I'm saying so because you're about to let it run inside your Bluetooth service and you deserve to know how it was made.
 
 ## License
 
-[MIT](LICENSE). This covers the code and the original artwork. No Apple artwork or code is included.
+[MIT](LICENSE), covering the code and the drawings. No Apple artwork or code is included.
+
+AirPods, AirPods Pro, AirPods Max, iPad, iPhone and iPod touch are trademarks of Apple Inc.

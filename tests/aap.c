@@ -46,7 +46,7 @@ int main(void) {
     const uint8_t left[]={4,0,4,0,4,0,1, 4,1,0,2,1};
     received(7,left,sizeof left);
     assert(current.stamp[2]==100 && current.pct[0]==0 && current.charging==2);
-    RPSamples s={{112,0x20,0xA8,0x41,1},current};
+    RPSamples s={{112,0x20,0xA8,0x41,1,0x24},current};
     s.exact.stamp[0]=113; s.exact.stamp[1]=114;
     RPBattery b=rp_merge(s,114,0,42);
     assert(b.exact==7 && b.left==0 && !b.leftCharging && b.rightCharging && b.kase==91 && !b.caseCharging);

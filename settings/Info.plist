@@ -1,6 +1,6 @@
 {
   CFBundleDevelopmentRegion = English;
-  CFBundleDisplayName = "AirPods Pro";
+  CFBundleDisplayName = "AirPods";
   CFBundleExecutable = RetroPodsSettings;
   CFBundleIdentifier = "com.retropods.settings";
   CFBundleName = RetroPodsSettings;

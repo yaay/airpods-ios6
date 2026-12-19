@@ -30,8 +30,11 @@ int main(int argc, char **argv) {
     selfcheck();
     const char *out = argc > 1 ? argv[1] : "tools/preview.png";
     const CGFloat fit=argc>3?atof(argv[3]):1;   // e.g. 0.644 for a 320-point phone
-    const CGFloat scale=2*fit,W=568,H=508;
-    const int w=(int)(W*scale),h=(int)(H*scale);
+    // Fifth argument 1: a whole 320 x 568 point screen at 2x, with the card where the tweak puts it
+    // (centred, 28 design points above the bottom edge) over the dimmed background.
+    const int screen=argc>5 && atoi(argv[5]);
+    const CGFloat scale=2*fit,W=screen?320/fit:568,H=screen?568/fit:508;
+    const int w=screen?640:(int)(W*scale),h=screen?1136:(int)(H*scale);
     CGColorSpaceRef space=CGColorSpaceCreateDeviceRGB();
     CGContextRef c=CGBitmapContextCreate(0,w,h,8,w*4,space,(CGBitmapInfo)kCGImageAlphaPremultipliedLast);
     CGContextScaleCTM(c,scale,scale);rp_flip(c,H);
@@ -40,14 +43,16 @@ int main(int argc, char **argv) {
     CGContextDrawRadialGradient(c,bg,CGPointMake(W/2,0),0,CGPointMake(W/2,0),600,kCGGradientDrawsAfterEndLocation);
     CGGradientRelease(bg);
     unsigned seed=6;
-    for(int j=0;j<1136;j++){
+    for(int j=0;j<2*(int)(W>H?W:H);j++){
         seed=seed*1664525+1013904223;
         CGFloat lum=(j%3==0)?1:0;
         CGContextSetRGBFillColor(c,lum,lum,lum, (seed>>24)*.00018);
         CGContextFillRect(c,CGRectMake(j*.5,0,.5,H));
         CGContextFillRect(c,CGRectMake(0,j*.5,W,.5));
     }
-    CGContextTranslateCTM(c,48,48);
+    if(screen){ CGContextSetRGBFillColor(c,0,0,0,.38); CGContextFillRect(c,CGRectMake(0,0,W,H)); }   // the tweak's dim layer
+    if(screen) CGContextTranslateCTM(c,(W-RP_PANEL_W)/2,H-28-RP_PANEL_H);
+    else CGContextTranslateCTM(c,48,48);
     CGContextSaveGState(c);
     CGFloat shadow[]={0,0,0,.54};
     CGColorRef dark=CGColorCreate(space,shadow);
@@ -66,7 +71,8 @@ int main(int argc, char **argv) {
     if(!strcmp(mode,"partial")) b.kase=-1;
     CGContextSaveGState(c);
     CGContextTranslateCTM(c,0,RP_ROW_Y);
-    rp_row(c,b,waiting);
+    const int kind=argc>4?atoi(argv[4]):0;   // 0 Pro, 1 plain AirPods, 2 AirPods Max
+    rp_row(c,b,waiting,kind);
     if(!opening && rp_checking(b,waiting)){
         CGContextTranslateCTM(c,RP_SPINNER_X,RP_SPINNER_Y);
         rp_spinner(c);
@@ -75,7 +81,7 @@ int main(int argc, char **argv) {
     CGContextSaveGState(c);
     CGContextTranslateCTM(c,4,RP_HEADER_H);
     CGContextClipToRect(c,CGRectMake(0,0,RP_MOV_W,RP_MOV_H));
-    rp_products(c);
+    rp_products(c,kind);
     CGContextRestoreGState(c);
     CGImageRef image=CGBitmapContextCreateImage(c);
     CFStringRef name=CFStringCreateWithCString(0,out,kCFStringEncodingUTF8);

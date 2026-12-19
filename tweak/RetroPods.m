@@ -259,6 +259,11 @@ static CGFloat fit = 1;
 static CGPoint rest;          // panel centre when shown, in host coordinates
 static BOOL visible;
 static char title[64] = "AirPods";
+// Which drawing and gauge layout to use (RP_ART_*). A nearby broadcast gives the model. Until one
+// arrives the Bluetooth name decides. The model is remembered while the same name reconnects.
+static int kind = RP_ART_PRO;
+static unsigned knownModel;
+static char knownName[64];
 
 static void dismiss(void);
 
@@ -277,6 +282,19 @@ static RPBattery currentBattery(void) {
     return b;
 }
 static void drawRow(void);
+static void drawProducts(void) {
+    int k=kind;
+    CGImageRef image=render(CGSizeMake(RP_MOV_W,RP_MOV_H),^(CGContextRef c){ rp_products(c,k); });
+    quietly(^{ setImage(products,image); });
+}
+// Called when a new sample arrives. Switches the artwork if the broadcast names another model.
+static void modelSeen(unsigned model) {
+    if(model) knownModel=model;
+    int next=rp_caps(knownModel,title).art;
+    if(next==kind) return;
+    kind=next;
+    if(visible) { drawProducts(); drawRow(); }
+}
 static void batteryChanged(void) {
     if(!timedFirst && (battery.left>=0 || battery.right>=0 || battery.kase>=0)) {
         trail("first ms",elapsedMs());
@@ -356,7 +374,7 @@ static void build(void) {
     [[host layer] addSublayer:stage];
     [stage addSublayer:panel];
     products=sprite(panel,CGRectMake(4,RP_HEADER_H,RP_MOV_W,RP_MOV_H),
-        render(CGSizeMake(RP_MOV_W,RP_MOV_H),^(CGContextRef c){ rp_products(c); }));
+        NULL);   // drawn in show(), once the model is known
     row=sprite(panel,CGRectMake(0,RP_ROW_Y,RP_PANEL_W,RP_ROW_H),NULL);
     CGRect box=CGRectMake(RP_SPINNER_X,RP_SPINNER_Y,RP_SPINNER_SIZE,RP_SPINNER_SIZE);
     spinner=sprite(row,box,render(box.size,^(CGContextRef c){ rp_spinner(c); }));
@@ -398,7 +416,7 @@ static void drawRow(void) {
     RPBattery b=currentBattery();
     int checking=rp_checking(b,waiting) && elapsedMs()>=RP_SPINNER_DELAY_MS;
     CGImageRef image=render(CGSizeMake(RP_PANEL_W,RP_ROW_H),^(CGContextRef c){
-        rp_row(c,b,waiting);
+        rp_row(c,b,waiting,kind);
     });
     quietly(^{
         setImage(row,image);
@@ -464,6 +482,11 @@ static void show(const char *name) {
     reset();
     CGImageRef face = render(CGSizeMake(RP_PANEL_W, RP_PANEL_H), ^(CGContextRef c) { rp_panel(c, title); });
     quietly(^{ setImage(panel, face); });
+    int same=1;
+    for(int i=0;i<64 && same;i++) { same=title[i]==knownName[i]; if(!title[i]) break; }
+    if(!same) { knownModel=0; memcpy(knownName,title,sizeof knownName); }
+    kind=rp_caps(knownModel,title).art;
+    drawProducts();
     CGSize size = orient();
     [window setHidden:0];
     entrance(size);
@@ -536,7 +559,7 @@ static NSInteger airPods(const char **name,RPPeer *target) {
     for (NSUInteger i = 0; i < [list count]; i++) {
         Obj device=[list objectAtIndex:i];
         const char *text = [[device name] UTF8String];
-        if(text && strstr(text,"AirPods Pro") && [device respondsToSelector:@selector(address)])
+        if(text && strstr(text,"AirPods") && [device respondsToSelector:@selector(address)])
             target->session=rp_parse_peer([[device address] UTF8String],target->addr);
         if (text && strstr(text, "AirPods")) { if (!found && name) *name = text; found++; }
     }
@@ -592,6 +615,7 @@ static void scanTick(void) {
                 enabled=ok;
                 if(!visible || epoch!=cardEpoch || lastCount!=1) return;
                 samples=snapshot;
+                modelSeen(snapshot.near.valid==1?snapshot.near.model:0);
                 RPBattery next=currentBattery();
                 if(memcmp(&battery,&next,sizeof next)) { battery=next; batteryChanged(); }
             });

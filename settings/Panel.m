@@ -32,6 +32,7 @@
 - (void)viewWillAppear:(BOOL)animated;
 - (void)viewWillDisappear:(BOOL)animated;
 - (void)reloadSpecifier:(id)specifier animated:(BOOL)animated;
+- (void)reloadSpecifiers;
 - (void)setTitle:(NSString *)name;
 - (id)specifier;
 - (id)table;
@@ -109,6 +110,19 @@ static void store(CFStringRef key,int value) {
 // Segment and row order, as on Apple's page: Transparency, Adaptive, Noise Cancellation.
 static const int rpModes[3]={3,4,2};
 static const int rpBits[3]={4,8,2};      // the same modes in the shared press-and-hold mask
+static NSString *const rpTitles[3]={@"Transparency",@"Adaptive",@"Noise Cancellation"};
+// Model code from the last nearby broadcast (tweak-bt/stream.h). Until one arrives, the
+// connected name decides what the set can do: which artwork, which modes, an editable stem list.
+#define RP_MODEL_KEY CFSTR("Model")
+static NSString *connectedName(void);
+static RPModel caps(void) { return rp_caps((unsigned)stored(RP_MODEL_KEY),[connectedName() UTF8String]); }
+static BOOL hasAdaptive(void) { return (caps().modes&8)!=0; }
+// Fills `out` with the positions in rpModes that this model offers, in display order.
+static int shownModes(int out[3]) {
+    int n=0,modes=caps().modes;
+    for(int i=0;i<3;i++) if(modes&rpBits[i]) out[n++]=i;
+    return n;
+}
 
 #ifndef RP_PANEL_TEST
 // Draw into our own bitmap, like the card does, so shadows match the Mac preview.
@@ -164,22 +178,41 @@ static CGFloat heroHeight(void) { return floorf(RP_HERO_H*heroFit()); }
     UILabel *title,*names[3],*note;
     UISegmentedControl *control;
     RPBattery drawn;
-    int drawnConnected,painted;
+    int drawnConnected,drawnKind,painted;
+    int shown[3],count;      // rpModes positions behind each segment
 }
 - (id)initWithFrame:(CGRect)frame target:(id)target;
 - (void)show:(RPBattery)battery connected:(BOOL)connected mode:(int)mode enabled:(BOOL)enabled note:(NSString *)text;
 - (int)pickedMode;
+- (CGFloat)wanted;
 - (void)detach;
 @end
 @implementation RPHeroView
 - (void)paint:(int)mode {
     if(painted==mode+1) return;
     painted=mode+1;
-    for(int i=0;i<3;i++) {
-        BOOL on=rpModes[i]==mode;
-        UIImage *icon=on?modeIcon(rpModes[i],1,1,1):modeIcon(rpModes[i],.30f,.34f,.42f);
+    for(int i=0;i<count;i++) {
+        int m=rpModes[shown[i]];
+        UIImage *icon=m==mode?modeIcon(m,1,1,1):modeIcon(m,.30f,.34f,.42f);
         if(icon) [control setImage:icon forSegmentAtIndex:i];
     }
+}
+// Rebuild the segments when the set of modes for this model changes.
+- (void)arrange {
+    int next[3],n=shownModes(next);
+    if(n==count) return;
+    count=n; painted=0;
+    [control removeAllSegments];
+    [title setHidden:!n]; [control setHidden:!n]; [note setHidden:!n];   // battery-only models
+    for(int i=0;i<3;i++) {
+        if(i<n) {
+            shown[i]=next[i];
+            [control insertSegmentWithTitle:rpTitles[next[i]] atIndex:i animated:NO];
+            [names[i] setText:rpTitles[next[i]]];
+        }
+        [names[i] setHidden:i>=n];
+    }
+    [self setNeedsLayout];
 }
 - (id)initWithFrame:(CGRect)frame target:(id)target {
     if(!(self=[super initWithFrame:frame])) return nil;
@@ -189,18 +222,18 @@ static CGFloat heroHeight(void) { return floorf(RP_HERO_H*heroFit()); }
     [self addSubview:art];
     title=caption(@"Listening Mode",17,NSTextAlignmentLeft);
     [self addSubview:title];
-    control=[[[UISegmentedControl alloc] initWithItems:@[@"Transparency",@"Adaptive",@"Noise Cancellation"]] autorelease];
+    control=[[[UISegmentedControl alloc] initWithItems:@[]] autorelease];
     [control addTarget:target action:@selector(modePicked:) forControlEvents:UIControlEventValueChanged];
     [self addSubview:control];
-    NSArray *labels=@[@"Transparency",@"Adaptive",@"Noise Cancellation"];
     for(int i=0;i<3;i++) {
-        names[i]=caption([labels objectAtIndex:i],13,NSTextAlignmentCenter);
+        names[i]=caption(rpTitles[i],13,NSTextAlignmentCenter);
         [self addSubview:names[i]];
     }
     note=caption(@"",14,NSTextAlignmentCenter);
     [note setFont:[UIFont systemFontOfSize:14]];
     [self addSubview:note];
-    drawnConnected=-1;
+    drawnConnected=-1; count=-1;
+    [self arrange];
     [self paint:0];
     return self;
 }
@@ -208,7 +241,7 @@ static CGFloat heroHeight(void) { return floorf(RP_HERO_H*heroFit()); }
     [super layoutSubviews];
     CGFloat w=[self bounds].size.width;
     CGFloat m=w<=400?10:MAX(31,MIN(45,w*.06f));     // iOS 6 grouped table margin
-    CGFloat each=(w-2*m)/3;
+    CGFloat each=(w-2*m)/(count?count:3);
     CGFloat h=heroHeight(),aw=floorf(RP_ART_W*heroFit());
     [art setFrame:CGRectMake(floorf((w-aw)/2),0,aw,h)];
     [title setFrame:CGRectMake(m+9,h+4,w-2*m-18,22)];
@@ -217,14 +250,16 @@ static CGFloat heroHeight(void) { return floorf(RP_HERO_H*heroFit()); }
     [note setFrame:CGRectMake(m,h+103,w-2*m,18)];
 }
 - (void)show:(RPBattery)battery connected:(BOOL)connected mode:(int)mode enabled:(BOOL)enabled note:(NSString *)text {
-    if(drawnConnected!=(int)connected || memcmp(&drawn,&battery,sizeof battery)) {
-        drawn=battery; drawnConnected=connected;
+    int kind=caps().art;
+    if(drawnConnected!=(int)connected || drawnKind!=kind || memcmp(&drawn,&battery,sizeof battery)) {
+        drawn=battery; drawnConnected=connected; drawnKind=kind;
         CGFloat f=heroFit();
-        UIImage *picture=render(CGSizeMake(floorf(RP_ART_W*f),heroHeight()),^(CGContextRef c) { CGContextScaleCTM(c,f,f); rp_hero(c,RP_ART_W,battery,connected); });
+        UIImage *picture=render(CGSizeMake(floorf(RP_ART_W*f),heroHeight()),^(CGContextRef c) { CGContextScaleCTM(c,f,f); rp_hero(c,RP_ART_W,battery,connected,kind); });
         if(picture) [art setImage:picture];
     }
+    [self arrange];
     NSInteger index=-1;     // UISegmentedControlNoSegment
-    for(int i=0;i<3;i++) if(rpModes[i]==mode) index=i;
+    for(int i=0;i<count;i++) if(rpModes[shown[i]]==mode) index=i;
     if([control selectedSegmentIndex]!=index) [control setSelectedSegmentIndex:index];
     [self paint:mode];
     [control setEnabled:enabled];
@@ -233,8 +268,9 @@ static CGFloat heroHeight(void) { return floorf(RP_HERO_H*heroFit()); }
 }
 - (int)pickedMode {
     NSInteger index=[control selectedSegmentIndex];
-    return index>=0 && index<3?rpModes[index]:0;
+    return index>=0 && index<count?rpModes[shown[index]]:0;
 }
+- (CGFloat)wanted { return heroHeight()+(count>0?126:14); }
 - (void)detach { [control removeTarget:nil action:NULL forControlEvents:UIControlEventAllEvents]; }
 @end
 #endif
@@ -268,6 +304,7 @@ static NSString *charge(int value,int charging,int exact) {
 // Reads, writes and UI updates are serialized on the main thread.
 static RPRequest pending;
 @interface RPAirPodsPage : RPBasePage {
+    BOOL holdShown;     // the Press and Hold rows are in the list
     NSTimer *timer;
     NSArray *values;
     unsigned generation;
@@ -337,13 +374,28 @@ static NSString *sentStatus(uint32_t value) {
     [about setProperty:@"≈ marks a nearby estimate in 10% steps. Listening Mode highlights the last mode set from this iPad. Changes made with a stem don’t appear here." forKey:@"footerText"];
     PSSpecifier *hold=[PSSpecifier groupSpecifierWithName:@"Press and Hold AirPods"];
     [hold setProperty:@"Press and hold the stem to cycle between listening modes." forKey:@"footerText"];
-    return @[about,
-        row(@"Name",self,NULL,@selector(nameValue:),Nil,RPValue),
-        hold,
-        row(@"Left",self,NULL,@selector(holdValue:),[RPHoldPage class],RPLink),
-        row(@"Right",self,NULL,@selector(holdValue:),[RPHoldPage class],RPLink),
-        [PSSpecifier groupSpecifierWithName:nil],
-        row(@"Connection Card",self,NULL,NULL,[RPCardPage class],RPLink)];
+    RPModel model=caps();
+    if(!model.modes) [about setProperty:@"≈ marks a nearby estimate in 10% steps." forKey:@"footerText"];
+    holdShown=model.hold;
+    id items[7]; NSUInteger n=0;
+    items[n++]=about;
+    items[n++]=row(@"Name",self,NULL,@selector(nameValue:),Nil,RPValue);
+    if(holdShown) {
+        items[n++]=hold;
+        items[n++]=row(@"Left",self,NULL,@selector(holdValue:),[RPHoldPage class],RPLink);
+        items[n++]=row(@"Right",self,NULL,@selector(holdValue:),[RPHoldPage class],RPLink);
+    }
+    items[n++]=[PSSpecifier groupSpecifierWithName:nil];
+    items[n++]=row(@"Connection Card",self,NULL,NULL,[RPCardPage class],RPLink);
+    return [NSArray arrayWithObjects:items count:n];
+}
+// Rebuild the list when the connected model gains or loses the Press and Hold rows.
+- (void)syncRows {
+    if([self cyclePage] || caps().hold==holdShown) return;
+    Ivar slot=class_getInstanceVariable([PSListController class],"_specifiers");
+    if(!slot) return;
+    if([self respondsToSelector:@selector(reloadSpecifiers)]) [(id)self reloadSpecifiers];
+    else { [(id)object_getIvar(self,slot) release]; object_setIvar(self,slot,nil); }
 }
 - (void)refresh:(NSTimer *)sender {
     (void)sender;
@@ -361,6 +413,10 @@ static NSString *sentStatus(uint32_t value) {
             reading=NO;
             if(refreshAgain) { refreshAgain=NO; [self refresh:nil]; return; }
             NSString *name=connectedName();
+            RPState near=snapshot.near;
+            if(name && near.valid==1 && near.model && fresh((uint32_t)time(0),near.stamp) && stored(RP_MODEL_KEY)!=near.model)
+                store(RP_MODEL_KEY,near.model);
+            [self syncRows];
             RPBattery b=name?rp_merge(snapshot,(uint32_t)time(0),0,token):(RPBattery){-1,-1,-1,0,0,0,0};
             RPExact x=snapshot.exact;
             BOOL linked=name && token && token==x.session;
@@ -383,13 +439,19 @@ static NSString *sentStatus(uint32_t value) {
             NSString *status=!name?@"Not Connected":pending.ticket?@"Sending…":
                 queueFailed?@"Try Again":!linked || !x.ticket?@"Waiting for AirPods":
                 x.receipt?sentStatus(x.mode):@"Ready";
-            NSArray *next=@[name?:@"AirPods Pro",name?@"Connected":@"Not Connected",
+            NSArray *next=@[name?:@"AirPods",name?@"Connected":@"Not Connected",
                 charge(b.left,b.leftCharging,b.exact&1),charge(b.right,b.rightCharging,b.exact&2),charge(b.kase,b.caseCharging,b.exact&4),status];
 #ifndef RP_PANEL_TEST
             if(hero) {
                 BOOL quiet=!name || [status isEqual:@"Ready"] || [status hasSuffix:@"Sent"];
                 [hero show:b connected:name!=nil mode:name && !pending.ticket?stored(RP_MODE_KEY):(pending.ticket?[hero pickedMode]:0)
                    enabled:linked && x.ticket && !pending.ticket note:quiet?@"":status];
+                CGRect frame=[hero frame];
+                if(frame.size.height!=[hero wanted] && [self respondsToSelector:@selector(table)]) {
+                    frame.size.height=[hero wanted];
+                    [hero setFrame:frame];
+                    [[self table] setTableHeaderView:hero];     // assigning again applies the new height
+                }
             }
 #endif
             if([self cyclePage]) [self updateHoldStatus:status];
@@ -408,7 +470,7 @@ static NSString *sentStatus(uint32_t value) {
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     NSString *side=[self cyclePage]?[[self specifier] name]:nil;
-    [self setTitle:[self cyclePage]?(side?:@"Press and Hold"):@"AirPods Pro"];
+    [self setTitle:[self cyclePage]?(side?:@"Press and Hold"):@"AirPods"];
 #ifndef RP_PANEL_TEST
     if(![self cyclePage] && !hero && [self respondsToSelector:@selector(table)]) {
         UITableView *table=[self table];
@@ -447,24 +509,27 @@ static NSString *sentStatus(uint32_t value) {
 // Display the last completed cycle, or a local default until one is sent.
 static int modeCount(int m) { return !!(m&2)+!!(m&4)+!!(m&8); }
 static int savedMask(void) {
+    if(!hasAdaptive()) return 6;     // only Noise Cancellation and Transparency exist
     int saved=stored(RP_HOLD_KEY)&14;
     return modeCount(saved)>=2?saved:6;
 }
 - (void)toggle:(int)bit {
     if(bit!=2 && bit!=4 && bit!=8) return;
+    if(bit==8 && !hasAdaptive()) return;
     int next=(mask^bit)&14;
     if(modeCount(next)<2) return;
     [self sendMode:0x1a00|(uint32_t)next];
 }
 - (NSArray *)rows {
     PSSpecifier *list=[PSSpecifier groupSpecifierWithName:@"Listening Mode"];
-    [list setProperty:@"Select at least two modes. Both AirPods share this list. Checkmarks update after the iPad sends a change." forKey:@"footerText"];
+    int order[3],n=shownModes(order);
+    [list setProperty:n==3?@"Select at least two modes. Both AirPods share this list. Checkmarks update after the iPad sends a change."
+                          :@"These AirPods switch between these two modes. Both AirPods share this list." forKey:@"footerText"];
     // Placeholders keep the row count. The cells themselves are plain table cells (below),
     // because link cells without a detail page did not respond to taps on iOS 6.
-    return @[list,
-        row(@"Transparency",self,NULL,NULL,Nil,RPLink),
-        row(@"Adaptive",self,NULL,NULL,Nil,RPLink),
-        row(@"Noise Cancellation",self,NULL,NULL,Nil,RPLink)];
+    id items[4]={list};
+    for(int i=0;i<n;i++) items[i+1]=row(rpTitles[order[i]],self,NULL,NULL,Nil,RPLink);
+    return [NSArray arrayWithObjects:items count:(NSUInteger)n+1];
 }
 - (void)viewWillAppear:(BOOL)animated {
     mask=savedMask();
@@ -483,7 +548,10 @@ static int savedMask(void) {
 #endif
 }
 #ifndef RP_PANEL_TEST
-- (void)mark:(UITableViewCell *)cell row:(NSInteger)index {
+- (void)mark:(UITableViewCell *)cell row:(NSInteger)row {
+    int order[3],n=shownModes(order);
+    if(row<0 || row>=n) return;
+    int index=order[row];
     static UIImage *icons[3];
     if(!icons[index]) icons[index]=[modeIcon(rpModes[index],.22f,.33f,.53f) retain];
     BOOL on=(mask&rpBits[index])!=0;
@@ -491,14 +559,14 @@ static int savedMask(void) {
     [cell setAccessoryType:on?UITableViewCellAccessoryCheckmark:UITableViewCellAccessoryNone];
     [[cell textLabel] setTextColor:on?[UIColor colorWithRed:.22f green:.33f blue:.53f alpha:1]:[UIColor blackColor]];
 }
-static BOOL modeRow(NSIndexPath *path) { return [path section]==0 && [path row]>=0 && [path row]<3; }
+static BOOL modeRow(NSIndexPath *path) { int order[3]; return [path section]==0 && [path row]>=0 && [path row]<shownModes(order); }
 - (id)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
     if(!modeRow(path)) return [super tableView:table cellForRowAtIndexPath:path];
     static NSString *const kind=@"RPModeRow";
     UITableViewCell *cell=[table dequeueReusableCellWithIdentifier:kind];
     if(!cell) cell=[[[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:kind] autorelease];
-    NSArray *titles=@[@"Transparency",@"Adaptive",@"Noise Cancellation"];
-    [[cell textLabel] setText:[titles objectAtIndex:[path row]]];
+    int order[3]; shownModes(order);
+    [[cell textLabel] setText:rpTitles[order[[path row]]]];
     [cell setSelectionStyle:UITableViewCellSelectionStyleBlue];
     [self mark:cell row:[path row]];
     return cell;
@@ -515,7 +583,8 @@ static BOOL modeRow(NSIndexPath *path) { return [path section]==0 && [path row]>
 - (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
     if(!modeRow(path)) { [super tableView:table didSelectRowAtIndexPath:path]; return; }
     [table deselectRowAtIndexPath:path animated:YES];
-    [self toggle:rpBits[[path row]]];
+    int order[3]; shownModes(order);
+    [self toggle:rpBits[order[[path row]]]];
 }
 #endif
 - (void)updateHoldStatus:(NSString *)status {

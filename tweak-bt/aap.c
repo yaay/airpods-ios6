@@ -105,6 +105,7 @@ static void sent(uint16_t channel,const uint8_t *b,uint16_t n,int status) {
 }
 // Battery: 04 00 04 00 04 00 count, then per component: id, 01, level, status, 01.
 // Ids verified on device: 04 left, 02 right, 08 case. Status 01 charging, 04 not connected.
+// Id 01 is the single battery of headphones (from CAPod, unverified). It uses the first slot.
 static void received(uint16_t channel,const uint8_t *b,uint16_t n) {
     if(!cid || !active || channel!=cid || !b || n<6) return;
     if(half(b)==1 && half(b+2)==4 && !half(b+4)) { helloAck=1; return; }
@@ -114,7 +115,7 @@ static void received(uint16_t channel,const uint8_t *b,uint16_t n) {
     uint32_t now=(uint32_t)time(0);
     for(unsigned i=0;i<count;i++) {
         const uint8_t *e=b+7+5*i;
-        int k=e[0]==4?0:e[0]==2?1:e[0]==8?2:-1;
+        int k=e[0]==4 || e[0]==1?0:e[0]==2?1:e[0]==8?2:-1;
         if(k<0) continue;
         int valid=e[2]<=100 && (e[3]==1 || e[3]==2);
         current.pct[k]=valid?e[2]:255;

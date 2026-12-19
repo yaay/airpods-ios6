@@ -30,7 +30,30 @@ int main(void) {
     assert(!s.state.valid);
     for(int i=0;i<2;i++)assert(feed(&s,packet,58,99));
     assert(!s.state.valid);
-    for(int i=0;i<2;i++){packet[33]=0x14;assert(feed(&s,packet,58,101));}
+    // The four supported models are accepted and reported. Other AirPods are ignored.
+    static const uint8_t yes[]={0x0e,0x14,0x24,0x27,0x1b,0x02,0x0f,0x13,0x19,0x36,0x30},no[]={0x03,0x05,0x06,0x09,0x0b,0x10,0x12};
+    for(unsigned i=0;i<sizeof yes;i++){
+        RPStream m={0}; packet[33]=yes[i];
+        assert(feed(&m,packet,58,101) && feed(&m,packet,58,101) && m.state.valid && m.state.model==yes[i]);
+    }
+    for(unsigned i=0;i<sizeof no;i++){
+        RPStream m={0}; packet[33]=no[i];
+        assert(feed(&m,packet,58,101) && feed(&m,packet,58,101) && !m.state.valid && !m.matched);
+    }
+    // Headphones report one battery in the low nibble. It lands in the first slot only.
+    static const uint8_t max[]={0x0a,0x1f,0x2d};
+    for(unsigned i=0;i<sizeof max;i++){
+        RPStream m={0}; packet[33]=max[i];
+        assert(feed(&m,packet,58,101) && feed(&m,packet,58,101) && m.state.valid && m.state.model==max[i]);
+        assert(m.state.pods==0xfa && (m.state.kase&15)==15);
+    }
+    assert(rp_caps(0x0e,0).modes==6 && !rp_caps(0x0e,0).hold && rp_caps(0x27,0).modes==14 && rp_caps(0x1b,0).art==RP_ART_PLAIN);
+    assert(rp_caps(0,"Sam's AirPods Max").art==RP_ART_MAX && rp_caps(0,"Sam's AirPods").modes==0);
+    assert(rp_caps(0,"Sam's AirPods Pro").modes==14 && rp_caps(0,0).hold && rp_caps(0x24,"AirPods Max").art==RP_ART_PRO);
+    packet[34]=0x21; packet[33]=0x24;
+    { RPStream m={0}; assert(feed(&m,packet,58,101) && feed(&m,packet,58,101) && !m.state.valid); }
+    packet[34]=0x20;
+    for(int i=0;i<2;i++){packet[33]=0x03;assert(feed(&s,packet,58,101));}
     assert(!s.state.valid);
     uint8_t bad[]={255,255,255,255,0,0,0,0,0,0,0,0,0};
     assert(!feed(&s,bad,sizeof bad,100));

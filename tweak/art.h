@@ -8,6 +8,7 @@
 enum { RP_PANEL_W = 472, RP_PANEL_H = 412, RP_HEADER_H = 54 };
 
 #include "charge.h"
+#include "../tweak-bt/stream.h"   // RP_ART_PRO, RP_ART_PLAIN, RP_ART_MAX
 
 void rp_flip(CGContextRef c, CGFloat height);
 CGPathRef rp_round_path(CGRect r, CGFloat radius);                 // caller releases
@@ -16,7 +17,7 @@ enum { RP_ROW_Y=255, RP_ROW_H=90, RP_SPINNER_X=226, RP_SPINNER_Y=22, RP_SPINNER_
        RP_SPINNER_DELAY_MS=900,
        RP_CHECK_SECONDS=5 };
 int rp_checking(RPBattery battery, int waiting);
-void rp_row(CGContextRef c, RPBattery battery, int waiting);
+void rp_row(CGContextRef c, RPBattery battery, int waiting, int kind);
 void rp_spinner(CGContextRef c);
-void rp_products(CGContextRef c);
+void rp_products(CGContextRef c, int kind);
 void rp_text(CGContextRef,const char*,CGFloat,int,CGFloat,CGFloat,CGFloat,CGFloat,CGFloat);

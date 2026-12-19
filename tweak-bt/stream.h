@@ -7,7 +7,32 @@
 #define RP_TTL 15
 #define RP_STATE "/tmp/retropods.state"
 #define RP_PIPE "/var/mobile/Library/Logs/BTServer_hci.pklg"
-typedef struct { uint32_t stamp; uint8_t status,pods,kase,valid; } RPState;
+typedef struct { uint32_t stamp; uint8_t status,pods,kase,valid,model; } RPState;
+// Models by the first byte of the broadcast model code (the second is always 0x20), from the
+// LibrePods and CAPod model tables. `modes` uses the press-and-hold bits (2 Noise Cancellation,
+// 4 Transparency, 8 Adaptive). `hold` means the stem list can be edited. Only 0x24 is tested.
+enum { RP_ART_PRO, RP_ART_PLAIN, RP_ART_MAX };
+typedef struct { uint8_t code,art,modes,hold; } RPModel;
+static const RPModel rp_models[]={
+    {0x24,RP_ART_PRO,14,1},{0x14,RP_ART_PRO,14,1},{0x27,RP_ART_PRO,14,1},     // Pro 2 USB-C, Pro 2, Pro 3
+    {0x0e,RP_ART_PRO,6,0},                                                    // AirPods Pro
+    {0x1b,RP_ART_PLAIN,14,1},                                                 // AirPods 4 with noise cancellation
+    {0x02,RP_ART_PLAIN,0,0},{0x0f,RP_ART_PLAIN,0,0},{0x13,RP_ART_PLAIN,0,0},  // AirPods 1, 2, 3
+    {0x19,RP_ART_PLAIN,0,0},{0x36,RP_ART_PLAIN,0,0},{0x30,RP_ART_PLAIN,0,0},  // AirPods 4 and two newer codes
+    {0x0a,RP_ART_MAX,6,0},{0x1f,RP_ART_MAX,6,0},{0x2d,RP_ART_MAX,6,0}};       // AirPods Max, Max USB-C, Max 2
+static inline const RPModel *rp_lookup(unsigned code) {
+    for(unsigned i=0;i<sizeof rp_models/sizeof rp_models[0];i++) if(rp_models[i].code==code) return &rp_models[i];
+    return NULL;
+}
+static inline int rp_model(unsigned lo,unsigned hi) { return hi==0x20 && rp_lookup(lo); }
+// What a set can do: by model code, or guessed from the Bluetooth name until a broadcast arrives.
+static inline RPModel rp_caps(unsigned code,const char *name) {
+    const RPModel *m=rp_lookup(code);
+    if(m) return *m;
+    if(name && strstr(name,"Max")) return (RPModel){0,RP_ART_MAX,6,0};
+    if(name && !strstr(name,"Pro")) return (RPModel){0,RP_ART_PLAIN,0,0};
+    return (RPModel){0,RP_ART_PRO,14,1};
+}
 // v3 is deliberately incompatible with the original single-timestamp snapshot.
 // Only an anonymous, per-connection number crosses into either snapshot.
 #define RP_EXACT "/tmp/retropods.exact3"
@@ -72,11 +97,18 @@ static inline void observe(RPStream *s,const uint8_t *m,int rssi,uint32_t stamp,
     s->last=stamp;
     unsigned a=m[8]&15,b=m[8]>>4,c=m[9]>>4;
     int normal=m[7]&0x20;
-    if(level(&s->levels[0],normal?a:b,!!(c&(normal?1:2)),stamp)) s->blocked=stamp;
-    if(level(&s->levels[1],normal?b:a,!!(c&(normal?2:1)),stamp)) s->blocked=stamp;
-    if(level(&s->levels[2],m[9]&15,!!(c&4),stamp)) s->blocked=stamp;
+    const RPModel *model=rp_lookup(m[5]);
+    if(model && model->art==RP_ART_MAX) {
+        // Headphones: one battery in the low nibble, shown in the first slot. Charging bit unverified.
+        if(level(&s->levels[0],a,c&1,stamp)) s->blocked=stamp;
+        s->levels[1]=s->levels[2]=(RPReading){0};
+    } else {
+        if(level(&s->levels[0],normal?a:b,!!(c&(normal?1:2)),stamp)) s->blocked=stamp;
+        if(level(&s->levels[1],normal?b:a,!!(c&(normal?2:1)),stamp)) s->blocked=stamp;
+        if(level(&s->levels[2],m[9]&15,!!(c&4),stamp)) s->blocked=stamp;
+    }
     unsigned v[3]={15,15,15},bits=0;
-    RPState out={stamp,0x20,0,0,0};
+    RPState out={stamp,0x20,0,0,0,m[5]};
     for(int i=0;i<3;i++) {
         RPReading *r=&s->levels[i];
         if(r->conflict || r->hits<2 || !fresh(now,r->stamp)) continue;
@@ -129,7 +161,7 @@ static inline void parseEvent(RPStream *s,uint32_t now) {
                 }
                 // Require the model and the entire declared payload. Vendors use multiple lengths.
                 if(m[0]==0x4c && !m[1] && m[2]==7 && m[3]>=7 && m[3]<=len-5 && m[4]==1 &&
-                   m[5]==0x24 && m[6]==0x20)
+                   rp_model(m[5],m[6]))
                     observe(s,m,(int8_t)ad[size],eventTime(s,now),now);
             }
             j+=len;

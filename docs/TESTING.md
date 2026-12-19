@@ -19,3 +19,14 @@ Use a clean, recoverable iPad3,4 on 10B329. The other accepted models (iPad3,5, 
 ## Distribution
 
 Publish the exact tested .deb and checksum together. The output folder dist/repo is a flat Cydia source. Keep its relative paths intact and serve it over HTTPS at the URL in the landing page. The Release file contains package index checksums. The build does not automatically sign the APT repository. Keep any repository signing key outside the tree and publish its fingerprint separately. Recheck compressed index downloads through the production host before announcement.
+
+## AirPods models
+
+Only AirPods Pro 2 (USB-C) has been tested. For any other model, record:
+
+- whether estimates (≈) and exact levels appear on the card, and whether the drawing matches the model;
+- for AirPods Max, whether the single battery value is correct and whether the charging mark is right (the charging bit and the control-channel battery id for headphones are unverified);
+- whether each listening mode shown in Settings switches audibly, and whether models without modes show none;
+- whether Press and Hold appears only for AirPods Pro 2, Pro 3 and AirPods 4 with noise cancellation.
+
+Stop and remove the package if audio drops out after a mode command. Compare the drawings with `sh tools/preview.sh out.png exact 1 1` (plain AirPods) and `sh tools/preview.sh out.png exact 1 2` (AirPods Max).
