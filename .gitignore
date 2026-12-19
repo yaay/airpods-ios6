@@ -1,0 +1,10 @@
+build/
+dist/
+__pycache__/
+*.pklg*
+.DS_Store
+*.rpmov
+*.mov
+*.deb
+*.key
+*.pem

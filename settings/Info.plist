@@ -1,0 +1,11 @@
+{
+  CFBundleDevelopmentRegion = English;
+  CFBundleDisplayName = "AirPods Pro";
+  CFBundleExecutable = RetroPodsSettings;
+  CFBundleIdentifier = "com.retropods.settings";
+  CFBundleName = RetroPodsSettings;
+  CFBundlePackageType = BNDL;
+  CFBundleVersion = "1";
+  CFBundleShortVersionString = "0.1.0";
+  NSPrincipalClass = RPAirPodsPage;
+}
